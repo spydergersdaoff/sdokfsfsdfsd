@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Executors (22) — @7yzra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, Menlo, monospace;
+
+    --bg: #e5eaf2;
+    --surface: #ffffff;
+    --surface-2: #f4f6fa;
+    --line: #d6dde8;
+    --ink: #111827;
+    --ink-2: #4b5563;
+    --ink-3: #8a94a6;
+
+    --key: #f5b736;
+    --key-soft: rgba(245, 183, 54, .14);
+    --on-key: #1b1304;
+
+    --done: #109e6b;
+    --done-soft: #e6f7f0;
+    --done-line: #a7e4ca;
+
+    --warn: #d97706;
+    --warn-soft: #fef3c7;
+    --warn-line: #fde68a;
+
+    --danger: #d1342f;
+    --danger-soft: #fdeceb;
+    --danger-line: #f5c2be;
+
+    --shadow: 0 2px 6px rgba(17, 24, 39, .04), 0 28px 60px -28px rgba(17, 24, 39, .24);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a0f1c;
+      --surface: #12192b;
+      --surface-2: #182138;
+      --line: #26324d;
+      --ink: #f1f5f9;
+      --ink-2: #9fb0cc;
+      --ink-3: #64748b;
+
+      --key: #f7bf46;
+      --key-soft: rgba(247, 191, 70, .14);
+      --on-key: #1b1304;
+
+      --done: #34d399;
+      --done-soft: rgba(52, 211, 153, .1);
+      --done-line: rgba(52, 211, 153, .35);
+
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 76, .12);
+      --warn-line: rgba(251, 191, 76, .35);
+
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, .12);
+      --danger-line: rgba(248, 113, 113, .35);
+
+      --shadow: 0 28px 60px -28px rgba(0, 0, 0, .75);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    padding: 28px 16px 48px;
+    line-height: 1.5;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .back-link, .yt-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: .88rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .04);
+    transition: transform .15s ease, border-color .15s ease;
+  }
+
+  .back-link:hover, .yt-link:hover {
+    transform: translateY(-1px);
+    border-color: var(--key);
+  }
+
+  .yt-link {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #ffffff;
+  }
+
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 26px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -.025em;
+    line-height: 1.15;
+  }
+
+  .hero p {
+    margin-top: 6px;
+    color: var(--ink-2);
+    font-size: .95rem;
+    max-width: 640px;
+  }
+
+  .count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tab {
+    padding: 9px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+
+  .tab.is-active {
+    background: var(--key);
+    border-color: var(--key);
+    color: var(--on-key);
+  }
+
+  .search {
+    flex: 1;
+    min-width: 210px;
+    max-width: 300px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: .88rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+    gap: 16px;
+  }
+
+  .exec-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, .05);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    transition: transform .16s ease, border-color .16s ease;
+  }
+
+  .exec-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--key);
+  }
+
+  .exec-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .exec-name {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .exec-author {
+    font-size: .8rem;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: .74rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .badge.updated {
+    background: var(--done-soft);
+    color: var(--done);
+    border: 1px solid var(--done-line);
+  }
+
+  .badge.outdated {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid var(--danger-line);
+  }
+
+  .badge.unknown {
+    background: var(--warn-soft);
+    color: var(--warn);
+    border: 1px solid var(--warn-line);
+  }
+
+  .exec-desc {
+    font-size: .88rem;
+    color: var(--ink-2);
+    margin-top: 10px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .tag {
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: .74rem;
+    color: var(--ink-2);
+  }
+
+  .exec-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .price {
+    font-size: .84rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .visit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 10px;
+    background: var(--key);
+    color: var(--on-key);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: .82rem;
+    transition: filter .15s ease;
+  }
+
+  .visit-btn:hover {
+    filter: brightness(1.05);
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 20px;
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: 20px;
+    color: var(--ink-2);
+  }
+
+  .foot-note {
+    margin-top: 28px;
+    text-align: center;
+    font-size: .82rem;
+    color: var(--ink-3);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="topbar" aria-label="Navigation">
+      <a class="back-link" href="index.html">← Débloquer un script</a>
+      <a class="yt-link" href="https://www.youtube.com/@7yzra" target="_blank" rel="noopener noreferrer">@7yzra</a>
+    </nav>
+
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>Executors (22)</h1>
+          <p>Catalogue complet des 22 executors (16 Windows, 2 macOS, 4 Android, 1 iOS) avec accès direct vers leur site officiel.</p>
+        </div>
+        <span class="count-pill" id="count-pill">22 executors</span>
+      </div>
+
+      <div class="controls">
+        <div class="tabs" id="platform-tabs" role="tablist">
+          <button type="button" class="tab is-active" data-platform="all">All 22</button>
+          <button type="button" class="tab" data-platform="Windows">Windows 16</button>
+          <button type="button" class="tab" data-platform="macOS">macOS 2</button>
+          <button type="button" class="tab" data-platform="Android">Android 4</button>
+          <button type="button" class="tab" data-platform="iOS">iOS 1</button>
+        </div>
+        <input type="search" id="search-input" class="search" placeholder="Rechercher un executor...">
+      </div>
+    </section>
+
+    <section class="grid" id="executors-grid" aria-live="polite"></section>
+
+    <p class="foot-note">
+      All 22 · Windows 16 · macOS 2 · Android 4 · iOS 1 · @7yzra
+    </p>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // 22 executors répartis sur : Windows (16), macOS (2), Android (4), iOS (1)
+      const EXECUTORS = [
+        // --- WINDOWS (16) ---
+        {
+          name: "Volt",
+          author: "by Volt Team",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Paid",
+          price: "$5.99/wk",
+          sunc: "sUNC 100%",
+          desc: "Executor Windows avec score sUNC élevé et mises à jour suivies.",
+          url: "https://volt.rs/"
+        },
+        {
+          name: "Wave",
+          author: "by Wave Team",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Paid / Free",
+          price: "$4.99/wk",
+          sunc: "100% sUNC",
+          desc: "Executor Windows actif avec compatibilité Lua étendue.",
+          url: "https://getwave.gg/"
+        },
+        {
+          name: "Athena",
+          author: "by Athena Team",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "100% sUNC",
+          desc: "Executor gratuit Windows régulièrement mis à jour.",
+          url: "https://athenaexecutor.com/"
+        },
+        {
+          name: "Potassium",
+          author: "by perm, v03",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Paid",
+          price: "$22.99 Lifetime",
+          sunc: "100% sUNC",
+          desc: "Executor Windows à licence unique avec haut score sUNC.",
+          url: "https://potassium.pro/"
+        },
+        {
+          name: "Lynx",
+          author: "by savage",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Keyless",
+          price: "$14.99 Lifetime",
+          sunc: "100% sUNC",
+          desc: "Executor Windows sans système de clé.",
+          url: "https://lynxexecutor.com/"
+        },
+        {
+          name: "Isaeva",
+          author: "by Isaeva Team",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Keyless",
+          price: "$3.99/wk",
+          sunc: "100% sUNC",
+          desc: "Executor Windows sans clé avec prise en charge complète.",
+          url: "https://isaeva.xyz/"
+        },
+        {
+          name: "Volcano",
+          author: "by Co",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "96% sUNC",
+          desc: "Executor Windows gratuit avec interface moderne.",
+          url: "https://volcano.wtf/"
+        },
+        {
+          name: "Synapse Z",
+          author: "by GRH",
+          platforms: ["Windows"],
+          status: "outdated",
+          keySystem: "Paid",
+          price: "$3.99/wk",
+          sunc: "98% sUNC",
+          desc: "Executor Windows connu ; vérifie son état après mise à jour.",
+          url: "https://synapsez.net/"
+        },
+        {
+          name: "Seliware",
+          author: "by Dx",
+          platforms: ["Windows"],
+          status: "outdated",
+          keySystem: "Paid",
+          price: "$9.99",
+          sunc: "Windows",
+          desc: "Executor Windows avec exécution Lua rapide.",
+          url: "https://seliware.com/"
+        },
+        {
+          name: "Swift",
+          author: "by Swift Team",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "95% sUNC",
+          desc: "Executor Windows gratuit avec système de clé.",
+          url: "https://getswift.gg/"
+        },
+        {
+          name: "Solara",
+          author: "by Qui",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "Windows",
+          desc: "Executor Windows populaire et léger.",
+          url: "https://getsolara.dev/"
+        },
+        {
+          name: "Xeno",
+          author: "by Rizve",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Keyless",
+          price: "Free",
+          sunc: "Windows",
+          desc: "Executor Windows sans clé avec exécution rapide.",
+          url: "https://xeno.onl/"
+        },
+        {
+          name: "JJSploit",
+          author: "by WeAreDevs",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "Keyless",
+          price: "Free",
+          sunc: "Windows",
+          desc: "Executor historique Windows gratuit.",
+          url: "https://wearedevs.net/d/JJSploit"
+        },
+        {
+          name: "Serotonin External",
+          author: "by fope, Auti",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "External",
+          price: "Paid",
+          sunc: "External",
+          desc: "Outil externe Windows mis à jour.",
+          url: "https://serotonin.win/"
+        },
+        {
+          name: "Matcha External",
+          author: "by Matcha Team",
+          platforms: ["Windows"],
+          status: "updated",
+          keySystem: "External",
+          price: "Paid",
+          sunc: "External",
+          desc: "Outil externe Windows suivi.",
+          url: "https://matcha.gg/"
+        },
+        {
+          name: "Severe External",
+          author: "by Severe Team",
+          platforms: ["Windows"],
+          status: "outdated",
+          keySystem: "External",
+          price: "Paid",
+          sunc: "External",
+          desc: "Outil externe Windows.",
+          url: "https://severe.wtf/"
+        },
+
+        // --- macOS (2) ---
+        {
+          name: "MacSploit",
+          author: "by MacSploit Team",
+          platforms: ["macOS"],
+          status: "updated",
+          keySystem: "Keyless",
+          price: "$9.99 Lifetime",
+          sunc: "100% sUNC",
+          desc: "Executor macOS sans système de clé.",
+          url: "https://www.abyssdigital.xyz/"
+        },
+        {
+          name: "Hydrogen Mac",
+          author: "by Hydrogen Team",
+          platforms: ["macOS"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "macOS",
+          desc: "Executor macOS pour exécuter des scripts Lua.",
+          url: "https://hydrogen.sh/"
+        },
+
+        // --- ANDROID (4) ---
+        {
+          name: "Delta Android",
+          author: "by lxnny, mlemix",
+          platforms: ["Android"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "100% sUNC",
+          desc: "Executor Android très populaire avec forte compatibilité.",
+          url: "https://deltaexploits.gg/"
+        },
+        {
+          name: "Codex",
+          author: "by Furky & Pain",
+          platforms: ["Android"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "Mobile",
+          desc: "Executor Android rapide et accessible.",
+          url: "https://codex.lol/"
+        },
+        {
+          name: "Cryptic",
+          author: "by Reaper",
+          platforms: ["Android"],
+          status: "updated",
+          keySystem: "Short Key / Paid",
+          price: "Free / Paid",
+          sunc: "Mobile",
+          desc: "Executor Android avec clé courte et options.",
+          url: "https://getcryptic.net/"
+        },
+        {
+          name: "Arceus X",
+          author: "by SPDM Team",
+          platforms: ["Android"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "Mobile",
+          desc: "Executor Android connu avec interface intégrée.",
+          url: "https://spdmteam.com/"
+        },
+
+        // --- iOS (1) ---
+        {
+          name: "Delta iOS",
+          author: "by lxnny, mlemix",
+          platforms: ["iOS"],
+          status: "updated",
+          keySystem: "Key System",
+          price: "Free",
+          sunc: "100% sUNC",
+          desc: "Version iOS de Delta pour exécuter des scripts sur iPhone/iPad.",
+          url: "https://deltaexploits.gg/"
+        }
+      ];
+
+      let currentPlatform = "all";
+      let currentQuery = "";
+
+      const grid = document.getElementById("executors-grid");
+      const countPill = document.getElementById("count-pill");
+      const searchInput = document.getElementById("search-input");
+
+      function renderList() {
+        const q = currentQuery.trim().toLowerCase();
+
+        const filtered = EXECUTORS.filter((item) => {
+          const matchesPlatform =
+            currentPlatform === "all" || item.platforms.includes(currentPlatform);
+          const matchesQuery =
+            !q ||
+            item.name.toLowerCase().includes(q) ||
+            item.author.toLowerCase().includes(q) ||
+            item.keySystem.toLowerCase().includes(q) ||
+            item.platforms.some((p) => p.toLowerCase().includes(q));
+          return matchesPlatform && matchesQuery;
+        });
+
+        countPill.textContent = `${filtered.length} executor${filtered.length > 1 ? "s" : ""}`;
+
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="empty">Aucun executor trouvé avec ces filtres.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map((item) => {
+            const statusLabel = item.status === "updated" ? "Updated" : "Outdated";
+            const platformTags = item.platforms
+              .map((p) => `<span class="tag">${p}</span>`)
+              .join("");
+
+            return `
+              <article class="exec-card">
+                <div>
+                  <div class="exec-head">
+                    <div>
+                      <h2 class="exec-name">${item.name}</h2>
+                      <div class="exec-author">${item.author}</div>
+                    </div>
+                    <span class="badge ${item.status}">${statusLabel}</span>
+                  </div>
+                  <p class="exec-desc">${item.desc}</p>
+                  <div class="tags">
+                    ${platformTags}
+                    <span class="tag">${item.keySystem}</span>
+                    <span class="tag">${item.sunc}</span>
+                  </div>
+                </div>
+                <div class="exec-foot">
+                  <span class="price">${item.price}</span>
+                  <a class="visit-btn" href="${item.url}" target="_blank" rel="noopener noreferrer">
+                    Site officiel ↗
+                  </a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      document.getElementById("platform-tabs").addEventListener("click", (e) => {
+        const btn = e.target.closest(".tab");
+        if (!btn) return;
+        document.querySelectorAll("#platform-tabs .tab").forEach((el) => {
+          el.classList.toggle("is-active", el === btn);
+        });
+        currentPlatform = btn.dataset.platform;
+        renderList();
+      });
+
+      searchInput.addEventListener("input", (e) => {
+        currentQuery = e.target.value;
+        renderList();
+      });
+
+      renderList();
+    })();
+  </script>
+</body>
+</html>
