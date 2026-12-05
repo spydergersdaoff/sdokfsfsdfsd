@@ -198,7 +198,6 @@
     font-size: .75rem;
   }
 
-  /* Barre de progression 3 minutes */
   .timer-bar {
     height: 6px;
     width: 100%;
@@ -248,6 +247,7 @@
     cursor: pointer;
   }
   .notice-close:hover { color: var(--ink); }
+  .notice-close:focus-visible { outline: 2px solid var(--key); }
   .notice-close .icon { width: 18px; height: 18px; }
 
   @keyframes drop {
@@ -532,7 +532,7 @@
       <div class="head-meta">
         <span class="pill status-pill"><span class="dot" aria-hidden="true"></span><span id="progress-text">0/2 validées</span></span>
         <span class="pill timer-pill" id="timer-pill" hidden>⏱ <span id="timer-text">3:00</span></span>
-        <span class="pill id-pill" id="id-pill">ID: défaut</span>
+        <span class="pill id-pill" id="id-pill">ID: default</span>
       </div>
     </div>
   </header>
@@ -623,18 +623,24 @@
     store.del(KEY_START);
   }
 
+  // Lit l'ID dans /go-312288.html (sans '?') ou dans les paramètres si présents
   function extractLinkId() {
     const params = new URLSearchParams(location.search);
     if (params.get("lid")) return params.get("lid");
 
-    const raw = location.search.replace(/^\?/, "");
-    if (raw) {
-      const kept = raw.split("&").filter((part) => {
-        const key = part.split("=")[0];
-        return !["step", "tok", "lid", "expired", "idchange"].includes(key);
-      });
-      if (kept.length > 0 && kept[0]) return kept[0];
+    const pathMatch = location.pathname.match(/\/go-([^/?#]+?)(?:\.html)?$/i);
+    if (pathMatch && pathMatch[1]) {
+      const numMatch = pathMatch[1].match(/\d+/);
+      return numMatch ? numMatch[0] : pathMatch[1];
     }
+
+    const explicitId = params.get("id") || params.get("go");
+    if (explicitId) {
+      const cleanExplicit = explicitId.replace(/\.html$/i, "");
+      const numMatch = cleanExplicit.match(/\d+/);
+      return numMatch ? numMatch[0] : cleanExplicit;
+    }
+
     return "default";
   }
 
