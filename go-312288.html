@@ -195,4 +195,764 @@
 
   .pill.id-pill {
     font-family: var(--mono);
-    font-size: .75
+    font-size: .75rem;
+  }
+
+  /* Barre de progression 3 minutes */
+  .timer-bar {
+    height: 6px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .timer-bar[hidden] { display: none; }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--done), var(--key));
+    transition: width 1s linear;
+  }
+
+  .notice {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    padding: 12px 12px 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-2);
+    animation: drop .25s ease-out;
+  }
+  .notice[hidden] { display: none; }
+  .notice[data-type="success"] { background: var(--done-soft); border-color: var(--done-line); }
+  .notice[data-type="error"] { background: var(--danger-soft); border-color: var(--danger-line); }
+
+  .notice-icon { color: var(--ink-2); margin-top: 1px; }
+  .notice[data-type="success"] .notice-icon { color: var(--done); }
+  .notice[data-type="error"] .notice-icon { color: var(--danger); }
+
+  .notice-body { flex: 1; min-width: 0; }
+  .notice-title { font-weight: 700; font-size: .92rem; }
+  .notice-text { font-size: .875rem; color: var(--ink-2); }
+
+  .notice-close {
+    all: unset;
+    flex-shrink: 0;
+    padding: 4px;
+    border-radius: 8px;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+  .notice-close:hover { color: var(--ink); }
+  .notice-close .icon { width: 18px; height: 18px; }
+
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .track { list-style: none; }
+
+  .stop {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    column-gap: 14px;
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .seg {
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line);
+    transition: background .35s;
+  }
+  .seg-top { height: 16px; }
+  .seg-bottom { flex: 1; min-height: 10px; margin-top: 4px; }
+  .stop:first-child .seg-top { visibility: hidden; }
+  .stop-final .seg-top { height: 7px; }
+  .stop-final .seg-bottom { display: none; }
+
+  .stop[data-state="done"] .seg-bottom,
+  .stop[data-state="done"] + .stop .seg-top { background: var(--done); }
+
+  .node {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-3);
+    font-weight: 700;
+    font-size: .95rem;
+    transition: background .3s, border-color .3s, color .3s;
+  }
+  .node .icon { width: 18px; height: 18px; }
+
+  .stop[data-state="locked"] .node { border-style: dashed; }
+  .stop[data-state="ready"] .node { background: var(--key); border-color: var(--key); color: var(--on-key); }
+  .stop[data-state="loading"] .node { border-color: var(--key); color: var(--key-ink); }
+  .stop[data-state="done"] .node,
+  .stop[data-state="opened"] .node { background: var(--done); border-color: var(--done); color: var(--on-done); }
+
+  .stop-body { min-width: 0; padding-bottom: 12px; }
+  .stop-final .stop-body { padding-bottom: 0; }
+
+  .step-card {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+  .stop[data-state="ready"] .step-card {
+    border-color: var(--key);
+    box-shadow: 0 0 0 4px var(--key-soft);
+  }
+  .stop[data-state="loading"] .step-card { border-color: var(--key); }
+  .stop[data-state="locked"] .step-card {
+    border-style: dashed;
+    background: var(--surface-2);
+  }
+  .stop[data-state="done"] .step-card {
+    border-color: var(--done-line);
+    background: var(--done-soft);
+  }
+
+  .step-main {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 72px;
+    padding: 13px 13px 13px 16px;
+    border-radius: 15px;
+    cursor: pointer;
+  }
+  .stop[data-state="locked"] .step-main { cursor: not-allowed; }
+  .stop[data-state="loading"] .step-main { cursor: progress; }
+  .stop[data-state="done"] .step-main { cursor: default; }
+
+  .step-text { flex: 1; min-width: 0; }
+  .step-title { display: block; font-weight: 700; font-size: 1rem; line-height: 1.4; }
+  .step-desc { display: block; font-size: .875rem; line-height: 1.45; color: var(--ink-2); }
+  .stop[data-state="locked"] .step-title { color: var(--ink-3); }
+  .stop[data-state="done"] .step-desc { color: var(--done); font-weight: 600; }
+
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    font-size: .875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--ink-3);
+  }
+  .step-pill .icon { width: 18px; height: 18px; }
+  .stop[data-state="ready"] .step-pill {
+    padding: 9px 14px;
+    border-radius: 11px;
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .stop[data-state="ready"] .step-main:hover .step-pill { filter: brightness(1.06); }
+  .stop[data-state="loading"] .step-pill { color: var(--key-ink); }
+
+  .unlock {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    padding: 14px 18px;
+    border: 1px dashed var(--line);
+    border-radius: 16px;
+    background: var(--surface-2);
+    color: var(--ink-3);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: not-allowed;
+  }
+  .unlock.is-ready {
+    border: 1px solid var(--key);
+    background: var(--key);
+    color: var(--on-key);
+    cursor: pointer;
+    animation: ring 1.6s ease-out 2;
+  }
+  .unlock.is-opened {
+    border: 1px solid var(--done-line);
+    background: var(--done-soft);
+    color: var(--done);
+    cursor: default;
+  }
+
+  @keyframes ring {
+    0% { box-shadow: 0 0 0 0 var(--key-glow); }
+    70% { box-shadow: 0 0 0 12px rgba(0, 0, 0, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+  }
+
+  .panel {
+    margin-top: 20px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+  }
+  .panel[hidden] { display: none; }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 10px 10px 14px;
+    background: var(--code-head);
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+  .panel-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: .8rem;
+    color: var(--code-muted);
+  }
+  .panel-name .icon { width: 16px; height: 16px; }
+  .panel-name strong { color: var(--code-ink); font-weight: 500; }
+
+  .copy {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: var(--key);
+    color: var(--on-key);
+    font-weight: 700;
+    font-size: .875rem;
+    cursor: pointer;
+  }
+  .copy.is-copied { background: #34d399; color: #052318; }
+  .copy .icon { width: 17px; height: 17px; }
+
+  .panel pre {
+    margin: 0;
+    padding: 16px;
+    max-height: 340px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: .85rem;
+    line-height: 1.65;
+    color: var(--code-ink);
+    white-space: pre;
+  }
+
+  .panel-foot {
+    padding: 10px 14px;
+    border-top: 1px solid rgba(255, 255, 255, .06);
+    font-size: .8rem;
+    color: var(--code-muted);
+  }
+
+  .actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: .82rem;
+    color: var(--ink-3);
+  }
+
+  .reset {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .reset:hover { color: var(--danger); border-color: var(--danger-line); }
+  .reset.is-confirm { color: var(--danger); border-color: var(--danger-line); background: var(--danger-soft); }
+  .reset .icon { width: 15px; height: 15px; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="11" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><path d="M12 15v2.5"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="11" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 7.75-1.4"/><path d="M12 15v2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.8 2.8L16.2 9.5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+  <symbol id="i-spinner" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15h-.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5"/><path d="M12 16.3v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5"/><path d="M12 7.8v.01"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 8L4.5 12l4 4"/><path d="M15.5 8l4 4-4 4"/></symbol>
+</svg>
+
+<main class="card" id="card">
+  <header class="head">
+    <div class="head-badge" id="head-badge" aria-hidden="true"></div>
+    <div>
+      <h1 id="head-title">Débloque ton script</h1>
+      <p class="head-sub" id="head-sub">Valide les 2 étapes ClicPub pour afficher le script.</p>
+      <div class="head-meta">
+        <span class="pill status-pill"><span class="dot" aria-hidden="true"></span><span id="progress-text">0/2 validées</span></span>
+        <span class="pill timer-pill" id="timer-pill" hidden>⏱ <span id="timer-text">3:00</span></span>
+        <span class="pill id-pill" id="id-pill">ID: défaut</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="timer-bar" id="timer-bar" hidden>
+    <div class="timer-fill" id="timer-fill"></div>
+  </div>
+
+  <div aria-live="polite">
+    <div class="notice" id="notice" hidden>
+      <span class="notice-icon" id="notice-icon"></span>
+      <div class="notice-body">
+        <p class="notice-title" id="notice-title"></p>
+        <p class="notice-text" id="notice-text"></p>
+      </div>
+      <button type="button" class="notice-close" id="notice-close" aria-label="Fermer">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </div>
+
+  <ol class="track" id="track"></ol>
+
+  <section class="panel" id="panel" hidden aria-label="Script débloqué">
+    <div class="panel-head">
+      <div class="panel-name">
+        <svg class="icon" aria-hidden="true"><use href="#i-code"></use></svg>
+        <span><strong id="code-name">script.lua</strong> · <span id="code-lines">1 ligne</span></span>
+      </div>
+      <button type="button" class="copy" id="copy">
+        <span id="copy-icon"></span>
+        <span id="copy-label">Copier le script</span>
+      </button>
+    </div>
+    <pre><code id="code"></code></pre>
+    <p class="panel-foot">La session se réinitialise automatiquement après 3 minutes ou si l'ID du lien change.</p>
+  </section>
+
+  <div class="actions-bar">
+    <span>Expiration auto : 3 min · Lié à l'ID du lien</span>
+    <button type="button" class="reset" id="reset">
+      <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
+      <span id="reset-label">Réinitialiser</span>
+    </button>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const CONFIG = {
+    apiKey: "63a58ec7b9c0f497cd8b10248afe4989c8d17b15",
+    apiBase: "https://clicpub.fr/api",
+    scriptName: "script.lua",
+    sessionTtlMs: 3 * 60 * 1000,
+    requestTimeoutMs: 10000
+  };
+
+  const STEPS = [
+    { title: "Étape 1", desc: "Passe le 1er lien ClicPub" },
+    { title: "Étape 2", desc: "Passe le 2e lien ClicPub" }
+  ];
+
+  const TOTAL = STEPS.length;
+  const KEY_DONE = (n) => `cp_done_${n}`;
+  const KEY_TOK = (n) => `cp_tok_${n}`;
+  const KEY_OPENED = "cp_opened";
+  const KEY_LINK_ID = "cp_link_id";
+  const KEY_START = "cp_session_start";
+  const $ = (id) => document.getElementById(id);
+
+  const icon = (name, cls = "") =>
+    `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch {} }
+  };
+
+  function clearProgress() {
+    STEPS.forEach((_, i) => {
+      store.del(KEY_DONE(i + 1));
+      store.del(KEY_TOK(i + 1));
+    });
+    store.del(KEY_OPENED);
+    store.del(KEY_START);
+  }
+
+  function extractLinkId() {
+    const params = new URLSearchParams(location.search);
+    if (params.get("lid")) return params.get("lid");
+
+    const raw = location.search.replace(/^\?/, "");
+    if (raw) {
+      const kept = raw.split("&").filter((part) => {
+        const key = part.split("=")[0];
+        return !["step", "tok", "lid", "expired", "idchange"].includes(key);
+      });
+      if (kept.length > 0 && kept[0]) return kept[0];
+    }
+    return "default";
+  }
+
+  const currentLinkId = extractLinkId();
+  $("id-pill").textContent = `ID: ${currentLinkId}`;
+
+  const prevLinkId = store.get(KEY_LINK_ID);
+  let changedId = false;
+  if (prevLinkId && prevLinkId !== currentLinkId) {
+    clearProgress();
+    changedId = true;
+  }
+  store.set(KEY_LINK_ID, currentLinkId);
+
+  const savedStart = Number(store.get(KEY_START) || "0");
+  let expiredOnLoad = false;
+  if (savedStart && Date.now() - savedStart >= CONFIG.sessionTtlMs) {
+    clearProgress();
+    expiredOnLoad = true;
+  }
+
+  const state = { done: {}, loading: 0, opened: false };
+  STEPS.forEach((_, i) => { state.done[i + 1] = store.get(KEY_DONE(i + 1)) === "1"; });
+
+  const doneCount = () => Object.values(state.done).filter(Boolean).length;
+  const firstPending = () => {
+    for (let n = 1; n <= TOTAL; n++) if (!state.done[n]) return n;
+    return 0;
+  };
+  const allDone = () => firstPending() === 0;
+
+  if (allDone() && store.get(KEY_OPENED) === "1") {
+    state.opened = true;
+  } else if (!allDone()) {
+    store.del(KEY_OPENED);
+  }
+
+  function makeToken() {
+    return Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  }
+
+  function notify(type, title, text) {
+    const el = $("notice");
+    const icons = { success: "check-circle", error: "alert", info: "info" };
+    el.dataset.type = type;
+    $("notice-icon").innerHTML = icon(icons[type] || "info");
+    $("notice-title").textContent = title;
+    $("notice-text").textContent = text;
+    el.hidden = false;
+  }
+
+  $("notice-close").addEventListener("click", () => { $("notice").hidden = true; });
+
+  function buildTrack() {
+    const items = STEPS.map((s, i) => {
+      const n = i + 1;
+      return `
+        <li class="stop" id="stop-${n}">
+          <div class="rail" aria-hidden="true">
+            <span class="seg seg-top"></span>
+            <span class="node" id="node-${n}"></span>
+            <span class="seg seg-bottom"></span>
+          </div>
+          <div class="stop-body">
+            <div class="step-card">
+              <button type="button" class="step-main" data-step="${n}">
+                <span class="step-text">
+                  <span class="step-title">${s.title}</span>
+                  <span class="step-desc" id="desc-${n}"></span>
+                </span>
+                <span class="step-pill" id="pill-${n}"></span>
+              </button>
+            </div>
+          </div>
+        </li>`;
+    }).join("");
+
+    const finalItem = `
+      <li class="stop stop-final" id="stop-final">
+        <div class="rail" aria-hidden="true">
+          <span class="seg seg-top"></span>
+          <span class="node" id="node-final"></span>
+        </div>
+        <div class="stop-body">
+          <button type="button" class="unlock" id="unlock"></button>
+        </div>
+      </li>`;
+
+    $("track").innerHTML = items + finalItem;
+
+    $("track").addEventListener("click", (e) => {
+      const btn = e.target.closest(".step-main");
+      if (btn) startStep(Number(btn.dataset.step));
+    });
+    $("unlock").addEventListener("click", () => openScript({ focus: true }));
+  }
+
+  function render() {
+    const count = doneCount();
+    const complete = count === TOTAL;
+    $("card").classList.toggle("is-complete", complete);
+    $("head-badge").innerHTML = icon(complete ? "unlock" : "lock");
+    $("progress-text").textContent = `${count}/${TOTAL} validées`;
+
+    if (state.opened) {
+      $("head-title").textContent = "Script débloqué";
+      $("head-sub").textContent = "Ton script est affiché ci-dessous. Clique sur « Copier le script ».";
+    } else if (complete) {
+      $("head-title").textContent = "Prêt à afficher";
+      $("head-sub").textContent = "Les 2 étapes sont validées. Clique sur le bouton pour voir le script.";
+    } else {
+      $("head-title").textContent = "Débloque ton script";
+      $("head-sub").textContent = "Valide les 2 étapes ClicPub dans l'ordre pour afficher le script.";
+    }
+
+    STEPS.forEach((s, i) => {
+      const n = i + 1;
+      const stop = $(`stop-${n}`);
+      const isDone = state.done[n];
+      const isLoading = state.loading === n;
+      const isReady = !isDone && !isLoading && n === firstPending();
+
+      stop.dataset.state = isDone ? "done" : isLoading ? "loading" : isReady ? "ready" : "locked";
+      $(`node-${n}`).innerHTML = isDone ? icon("check") : isLoading ? icon("spinner", "spin") : String(n);
+      $(`desc-${n}`).textContent = isDone ? "Validée" : isLoading ? "Génération du lien ClicPub..." : isReady ? s.desc : `Disponible après l'étape ${n - 1}`;
+      $(`pill-${n}`).innerHTML = isDone ? "" : isLoading ? "Ouverture..." : isReady ? `${icon("open")}<span>Ouvrir</span>` : icon("lock");
+    });
+
+    const finalStop = $("stop-final");
+    const unlock = $("unlock");
+    finalStop.dataset.state = state.opened ? "opened" : complete ? "ready" : "locked";
+    $("node-final").innerHTML = icon(state.opened || complete ? "unlock" : "lock");
+
+    unlock.classList.toggle("is-ready", complete && !state.opened);
+    unlock.classList.toggle("is-opened", state.opened);
+    unlock.disabled = !(complete && !state.opened);
+
+    if (state.opened) {
+      unlock.innerHTML = `${icon("check")}<span>Script affiché</span>`;
+    } else if (complete) {
+      unlock.innerHTML = `${icon("unlock")}<span>Afficher le script</span>`;
+    } else {
+      unlock.innerHTML = `${icon("lock")}<span>Encore ${TOTAL - count} étape(s)</span>`;
+    }
+  }
+
+  let timerHandle = 0;
+  function startTimer() {
+    clearInterval(timerHandle);
+    const startTs = Number(store.get(KEY_START) || "0");
+    if (!startTs || doneCount() === 0) {
+      $("timer-pill").hidden = true;
+      $("timer-bar").hidden = true;
+      return;
+    }
+
+    $("timer-pill").hidden = false;
+    $("timer-bar").hidden = false;
+
+    const update = () => {
+      const rem = CONFIG.sessionTtlMs - (Date.now() - startTs);
+      if (rem <= 0) {
+        clearInterval(timerHandle);
+        clearProgress();
+        const url = new URL(location.href);
+        url.searchParams.delete("step");
+        url.searchParams.delete("tok");
+        url.searchParams.set("expired", "1");
+        location.replace(url.toString());
+        return;
+      }
+      const sec = Math.ceil(rem / 1000);
+      const m = Math.floor(sec / 60);
+      const s = String(sec % 60).padStart(2, "0");
+      $("timer-text").textContent = `${m}:${s}`;
+      $("timer-fill").style.width = `${Math.max(0, Math.min(100, (rem / CONFIG.sessionTtlMs) * 100))}%`;
+    };
+
+    update();
+    timerHandle = setInterval(update, 1000);
+  }
+
+  function handleReturn() {
+    const params = new URLSearchParams(location.search);
+    const wasExpired = params.get("expired") === "1";
+    const step = Number(params.get("step"));
+    const tok = params.get("tok");
+
+    const clean = new URL(location.href);
+    clean.searchParams.delete("step");
+    clean.searchParams.delete("tok");
+    clean.searchParams.delete("lid");
+    clean.searchParams.delete("expired");
+    history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
+
+    if (wasExpired || expiredOnLoad) {
+      notify("info", "Temps écoulé (3 minutes)", "La session a expiré après 3 minutes. Refais les étapes.");
+      return;
+    }
+
+    if (changedId) {
+      notify("info", "Nouvel ID de lien", "Ce n'est pas le même lien : tu dois refaire les étapes.");
+    }
+
+    if (!step || !tok || step < 1 || step > TOTAL || state.done[step]) return;
+
+    let saved = null;
+    try { saved = JSON.parse(store.get(KEY_TOK(step))); } catch {}
+
+    const valid = saved && saved.t === tok && saved.lid === currentLinkId && (Date.now() - saved.ts < CONFIG.sessionTtlMs);
+    if (valid) {
+      state.done[step] = true;
+      store.set(KEY_DONE(step), "1");
+      store.del(KEY_TOK(step));
+      if (!store.get(KEY_START)) {
+        store.set(KEY_START, String(Date.now()));
+      }
+      notify("success", `Étape ${step} validée`, "Continue jusqu'à la fin avant la fin des 3 minutes.");
+    } else {
+      notify("error", "Validation refusée", "Lien invalide, expiré ou d'un autre ID. Relance l'étape.");
+    }
+  }
+
+  async function startStep(n) {
+    if (state.done[n] || state.loading || n !== firstPending()) return;
+    state.loading = n;
+    render();
+
+    const tok = makeToken();
+    store.set(KEY_TOK(n), JSON.stringify({ t: tok, ts: Date.now(), lid: currentLinkId }));
+
+    const ret = new URL(location.href);
+    ret.searchParams.delete("expired");
+    ret.searchParams.set("step", n);
+    ret.searchParams.set("tok", tok);
+    ret.searchParams.set("lid", currentLinkId);
+
+    const apiUrl = `${CONFIG.apiBase}?api=${encodeURIComponent(CONFIG.apiKey)}&url=${encodeURIComponent(ret.toString())}&format=text`;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), CONFIG.requestTimeoutMs);
+
+    try {
+      const res = await fetch(apiUrl, { signal: ctrl.signal });
+      const shortUrl = (await res.text()).trim();
+      if (!res.ok || !/^https?:\/\//i.test(shortUrl)) throw new Error("BAD_URL");
+      location.href = shortUrl;
+    } catch {
+      state.loading = 0;
+      render();
+      notify("error", "Erreur ClicPub", "Impossible d'ouvrir le lien. Vérifie ta connexion ou désactive ton adblock.");
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  function openScript({ focus = false, persist = true } = {}) {
+    if (!allDone()) return;
+    const code = (typeof MON_SCRIPT === "string" && MON_SCRIPT.trim()) ? MON_SCRIPT.trim() : '-- Aucun script';
+    $("code").textContent = code;
+    $("code-name").textContent = CONFIG.scriptName;
+    $("code-lines").textContent = `${code.split("\n").length} ligne(s)`;
+    state.opened = true;
+    if (persist) store.set(KEY_OPENED, "1");
+    $("panel").hidden = false;
+    render();
+    if (focus) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  $("copy").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("code").textContent);
+    $("copy").classList.add("is-copied");
+    $("copy-icon").innerHTML = icon("check");
+    $("copy-label").textContent = "Copié !";
+    setTimeout(() => {
+      $("copy").classList.remove("is-copied");
+      $("copy-icon").innerHTML = icon("copy");
+      $("copy-label").textContent = "Copier le script";
+    }, 1800);
+  });
+
+  $("copy-icon").innerHTML = icon("copy");
+
+  let confirmReset = false;
+  $("reset").addEventListener("click", () => {
+    if (!confirmReset) {
+      confirmReset = true;
+      $("reset").classList.add("is-confirm");
+      $("reset-label").textContent = "Confirmer ?";
+      setTimeout(() => {
+        confirmReset = false;
+        $("reset").classList.remove("is-confirm");
+        $("reset-label").textContent = "Réinitialiser";
+      }, 3500);
+      return;
+    }
+    confirmReset = false;
+    $("reset").classList.remove("is-confirm");
+    $("reset-label").textContent = "Réinitialiser";
+    clearInterval(timerHandle);
+    clearProgress();
+    STEPS.forEach((_, i) => { state.done[i + 1] = false; });
+    state.opened = false;
+    state.loading = 0;
+    $("panel").hidden = true;
+    render();
+    startTimer();
+    notify("info", "Réinitialisé", "Tu peux recommencer depuis l'étape 1.");
+  });
+
+  buildTrack();
+  handleReturn();
+  if (state.opened && allDone()) {
+    openScript({ focus: false, persist: false });
+  } else {
+    render();
+  }
+  startTimer();
+})();
+</script>
+</body>
+</html>
