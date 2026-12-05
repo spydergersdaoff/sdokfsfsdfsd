@@ -116,12 +116,60 @@
 
   .card {
     width: 100%;
-    max-width: 550px;
+    max-width: 560px;
     padding: 28px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 24px;
     box-shadow: var(--shadow);
+  }
+
+  .lang-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+
+  .lang-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    justify-content: flex-end;
+    min-width: 220px;
+  }
+
+  .lang-filter, .lang-select {
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: .82rem;
+    padding: 0 10px;
+  }
+
+  .lang-filter {
+    width: 120px;
+  }
+
+  .lang-select {
+    max-width: 220px;
+    flex: 1;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .lang-badge {
+    font-size: .78rem;
+    color: var(--ink-3);
+    font-weight: 600;
   }
 
   .head {
@@ -247,7 +295,6 @@
     cursor: pointer;
   }
   .notice-close:hover { color: var(--ink); }
-  .notice-close:focus-visible { outline: 2px solid var(--key); }
   .notice-close .icon { width: 18px; height: 18px; }
 
   @keyframes drop {
@@ -524,6 +571,14 @@
 </svg>
 
 <main class="card" id="card">
+  <div class="lang-bar">
+    <span class="lang-badge" id="lang-count">150 langues</span>
+    <div class="lang-controls">
+      <input type="text" id="lang-filter" class="lang-filter" placeholder="Filtrer..." aria-label="Filtrer une langue">
+      <select id="lang-select" class="lang-select" aria-label="Choisir une langue"></select>
+    </div>
+  </div>
+
   <header class="head">
     <div class="head-badge" id="head-badge" aria-hidden="true"></div>
     <div>
@@ -568,11 +623,11 @@
       </button>
     </div>
     <pre><code id="code"></code></pre>
-    <p class="panel-foot">La session se réinitialise automatiquement après 3 minutes ou si l'ID du lien change.</p>
+    <p class="panel-foot" id="panel-foot">La session se réinitialise automatiquement après 3 minutes ou si l'ID du lien change.</p>
   </section>
 
   <div class="actions-bar">
-    <span>Expiration auto : 3 min · Lié à l'ID du lien</span>
+    <span id="footer-info">Expiration auto : 3 min · Lié à l'ID du lien</span>
     <button type="button" class="reset" id="reset">
       <svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>
       <span id="reset-label">Réinitialiser</span>
@@ -592,9 +647,70 @@
     requestTimeoutMs: 10000
   };
 
+  // Liste de 150 langues (code ISO + nom natif/français)
+  const LANGUAGES_150 = [
+    ["fr","Français"],["en","English"],["es","Español"],["de","Deutsch"],["it","Italiano"],
+    ["pt","Português"],["ru","Русский"],["ar","العربية"],["ja","日本語"],["ko","한국어"],
+    ["zh-CN","简体中文"],["zh-TW","繁體中文"],["hi","हिन्दी"],["bn","বাংলা"],["pa","ਪੰਜਾਬੀ"],
+    ["te","తెలుగు"],["mr","मराठी"],["ta","தமிழ்"],["ur","اردو"],["tr","Türkçe"],
+    ["vi","Tiếng Việt"],["th","ไทย"],["id","Bahasa Indonesia"],["ms","Bahasa Melayu"],["nl","Nederlands"],
+    ["pl","Polski"],["uk","Українська"],["ro","Română"],["el","Ελληνικά"],["cs","Čeština"],
+    ["sv","Svenska"],["hu","Magyar"],["fi","Suomi"],["da","Dansk"],["no","Norsk"],
+    ["he","עברית"],["fa","فارسی"],["sw","Kiswahili"],["af","Afrikaans"],["sq","Shqip"],
+    ["am","አማርኛ"],["hy","Հայերեն"],["az","Azərbaycan"],["eu","Euskara"],["be","Беларуская"],
+    ["bs","Bosanski"],["bg","Български"],["my","မြန်မာ"],["ca","Català"],["ceb","Cebuano"],
+    ["ny","Chichewa"],["co","Corsu"],["hr","Hrvatski"],["cy","Cymraeg"],["eo","Esperanto"],
+    ["et","Eesti"],["tl","Tagalog"],["fy","Frysk"],["gl","Galego"],["ka","ქართული"],
+    ["gu","ગુજરાતી"],["ht","Kreyòl Ayisyen"],["ha","Hausa"],["haw","ʻŌlelo Hawaiʻi"],["hmn","Hmong"],
+    ["ig","Igbo"],["ilo","Ilokano"],["ga","Gaeilge"],["is","Íslenska"],["jw","Basa Jawa"],
+    ["kn","ಕನ್ನಡ"],["kk","Қазақ"],["km","ខ្មែរ"],["rw","Kinyarwanda"],["ky","Кыргызча"],
+    ["lo","ລາວ"],["la","Latina"],["lv","Latviešu"],["lt","Lietuvių"],["lb","Lëtzebuergesch"],
+    ["mk","Македонски"],["mg","Malagasy"],["ml","Malayalam"],["mt","Malti"],["mi","Māori"],
+    ["mn","Монгол"],["ne","नेपाली"],["ps","پښتو"],["sm","Gagana Samoa"],["gd","Gàidhlig"],
+    ["sr","Српски"],["st","Sesotho"],["sn","ChiShona"],["sd","سنڌي"],["si","සිංහල"],
+    ["sk","Slovenčina"],["sl","Slovenščina"],["so","Soomaali"],["su","Basa Sunda"],["tg","Тоҷикӣ"],
+    ["tt","Татар"],["bo","བོད་སྐད"],["ti","ትግርኛ"],["tk","Türkmen"],["ug","ئۇيغۇرچە"],
+    ["uz","Oʻzbek"],["wo","Wolof"],["xh","isiXhosa"],["yi","ייִדיש"],["yo","Yorùbá"],
+    ["zu","isiZulu"],["as","অসমীয়া"],["ay","Aymar"],["bm","Bamanankan"],["bho","भोजपुरी"],
+    ["dv","ދިવેഹി"],["doi","डोगरी"],["ee","Eʋegbe"],["gn","Avañe'ẽ"],["gom","कोंकणी"],
+    ["kri","Krio"],["ku","Kurdî"],["ckb","کوردیی ناوەندی"],["ln","Lingála"],["lg","Luganda"],
+    ["mai","मैथिली"],["mni-Mtei","ꯃꯩꯇꯩꯂꯣꯟ"],["lus","Mizo"],["or","ଓଡ଼ିଆ"],["om","Oromoo"],
+    ["qu","Runasimi"],["sa","संस्कृतम्"],["sa","Sanskrit"],["nso","Sepedi"],["ak","Twi"],
+    ["fj","Na Vosa Vakaviti"],["kl","Kalaallisut"],["iu","ᐃᓄᒃᑎᑐᑦ"],["chr","ᏣᎳᎩ"],["mus","Mvskoke"]
+  ];
+
+  const BASE_FR = {
+    title: "Débloque ton script",
+    sub: "Valide les 2 étapes ClicPub pour afficher le script.",
+    readySub: "Les 2 étapes sont validées. Clique sur le bouton pour voir le script.",
+    openedSub: "Ton script est affiché ci-dessous. Clique sur « Copier le script ».",
+    step1Title: "Étape 1",
+    step1Desc: "Passe le 1er lien ClicPub",
+    step2Title: "Étape 2",
+    step2Desc: "Passe le 2e lien ClicPub",
+    openBtn: "Ouvrir",
+    loadingBtn: "Ouverture...",
+    loadingDesc: "Génération du lien ClicPub...",
+    doneDesc: "Validée",
+    lockedDescPrefix: "Disponible après l'étape",
+    unlockLockedPrefix: "Encore",
+    unlockLockedSuffix: "étape(s)",
+    unlockReady: "Afficher le script",
+    unlockOpened: "Script affiché",
+    copyBtn: "Copier le script",
+    copiedBtn: "Copié !",
+    resetBtn: "Réinitialiser",
+    confirmBtn: "Confirmer ?",
+    panelFoot: "La session se réinitialise automatiquement après 3 minutes ou si l'ID du lien change.",
+    footerInfo: "Expiration auto : 3 min · Lié à l'ID du lien"
+  };
+
+  let activeDict = { ...BASE_FR };
+  let activeLang = "fr";
+
   const STEPS = [
-    { title: "Étape 1", desc: "Passe le 1er lien ClicPub" },
-    { title: "Étape 2", desc: "Passe le 2e lien ClicPub" }
+    { keyTitle: "step1Title", keyDesc: "step1Desc" },
+    { keyTitle: "step2Title", keyDesc: "step2Desc" }
   ];
 
   const TOTAL = STEPS.length;
@@ -603,6 +719,7 @@
   const KEY_OPENED = "cp_opened";
   const KEY_LINK_ID = "cp_link_id";
   const KEY_START = "cp_session_start";
+  const KEY_LANG = "cp_lang_150";
   const $ = (id) => document.getElementById(id);
 
   const icon = (name, cls = "") =>
@@ -623,7 +740,6 @@
     store.del(KEY_START);
   }
 
-  // Lit l'ID dans /go-312288.html (sans '?') ou dans les paramètres si présents
   function extractLinkId() {
     const params = new URLSearchParams(location.search);
     if (params.get("lid")) return params.get("lid");
@@ -678,6 +794,87 @@
     store.del(KEY_OPENED);
   }
 
+  /* =========================================================
+     TRADUCTION 150 LANGUES (avec cache localStorage + API)
+     ========================================================= */
+  function populateLanguages(filterText = "") {
+    const q = filterText.trim().toLowerCase();
+    const select = $("lang-select");
+    const current = activeLang;
+    const filtered = LANGUAGES_150.filter(([code, label]) =>
+      !q || label.toLowerCase().includes(q) || code.toLowerCase().includes(q)
+    );
+    select.innerHTML = filtered
+      .map(([code, label]) => `<option value="${code}">${label} (${code})</option>`)
+      .join("");
+    if (filtered.some(([code]) => code === current)) {
+      select.value = current;
+    } else if (filtered.length > 0) {
+      select.value = filtered[0][0];
+    }
+  }
+
+  async function translateText(text, targetLang) {
+    if (targetLang === "fr" || !text) return text;
+    const cacheKey = `cp_tr_${targetLang}_${text}`;
+    const cached = store.get(cacheKey);
+    if (cached) return cached;
+
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+      const res = await fetch(url);
+      if (!res.ok) return text;
+      const data = await res.json();
+      const translated = Array.isArray(data?.[0])
+        ? data[0].map((part) => part[0]).join("")
+        : text;
+      if (translated) store.set(cacheKey, translated);
+      return translated || text;
+    } catch {
+      return text;
+    }
+  }
+
+  async function applyLanguage(langCode) {
+    activeLang = langCode || "fr";
+    store.set(KEY_LANG, activeLang);
+    document.documentElement.lang = activeLang;
+    $("lang-select").value = activeLang;
+
+    if (activeLang === "fr") {
+      activeDict = { ...BASE_FR };
+      applyStaticTexts();
+      render();
+      return;
+    }
+
+    const entries = Object.entries(BASE_FR);
+    const results = await Promise.all(
+      entries.map(([, val]) => translateText(val, activeLang))
+    );
+    const nextDict = {};
+    entries.forEach(([k], idx) => {
+      nextDict[k] = results[idx] || BASE_FR[k];
+    });
+    activeDict = nextDict;
+    applyStaticTexts();
+    render();
+  }
+
+  function applyStaticTexts() {
+    $("panel-foot").textContent = activeDict.panelFoot;
+    $("footer-info").textContent = activeDict.footerInfo;
+    if (!$("copy").classList.contains("is-copied")) {
+      $("copy-label").textContent = activeDict.copyBtn;
+    }
+    if (!$("reset").classList.contains("is-confirm")) {
+      $("reset-label").textContent = activeDict.resetBtn;
+    }
+  }
+
+  $("lang-filter").addEventListener("input", (e) => populateLanguages(e.target.value));
+  $("lang-select").addEventListener("change", (e) => applyLanguage(e.target.value));
+
   function makeToken() {
     return Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
   }
@@ -695,7 +892,7 @@
   $("notice-close").addEventListener("click", () => { $("notice").hidden = true; });
 
   function buildTrack() {
-    const items = STEPS.map((s, i) => {
+    const items = STEPS.map((_, i) => {
       const n = i + 1;
       return `
         <li class="stop" id="stop-${n}">
@@ -708,7 +905,7 @@
             <div class="step-card">
               <button type="button" class="step-main" data-step="${n}">
                 <span class="step-text">
-                  <span class="step-title">${s.title}</span>
+                  <span class="step-title" id="title-${n}"></span>
                   <span class="step-desc" id="desc-${n}"></span>
                 </span>
                 <span class="step-pill" id="pill-${n}"></span>
@@ -743,17 +940,17 @@
     const complete = count === TOTAL;
     $("card").classList.toggle("is-complete", complete);
     $("head-badge").innerHTML = icon(complete ? "unlock" : "lock");
-    $("progress-text").textContent = `${count}/${TOTAL} validées`;
+    $("progress-text").textContent = `${count}/${TOTAL}`;
 
     if (state.opened) {
-      $("head-title").textContent = "Script débloqué";
-      $("head-sub").textContent = "Ton script est affiché ci-dessous. Clique sur « Copier le script ».";
+      $("head-title").textContent = activeDict.title;
+      $("head-sub").textContent = activeDict.openedSub;
     } else if (complete) {
-      $("head-title").textContent = "Prêt à afficher";
-      $("head-sub").textContent = "Les 2 étapes sont validées. Clique sur le bouton pour voir le script.";
+      $("head-title").textContent = activeDict.title;
+      $("head-sub").textContent = activeDict.readySub;
     } else {
-      $("head-title").textContent = "Débloque ton script";
-      $("head-sub").textContent = "Valide les 2 étapes ClicPub dans l'ordre pour afficher le script.";
+      $("head-title").textContent = activeDict.title;
+      $("head-sub").textContent = activeDict.sub;
     }
 
     STEPS.forEach((s, i) => {
@@ -763,10 +960,23 @@
       const isLoading = state.loading === n;
       const isReady = !isDone && !isLoading && n === firstPending();
 
+      $(`title-${n}`).textContent = activeDict[s.keyTitle];
       stop.dataset.state = isDone ? "done" : isLoading ? "loading" : isReady ? "ready" : "locked";
       $(`node-${n}`).innerHTML = isDone ? icon("check") : isLoading ? icon("spinner", "spin") : String(n);
-      $(`desc-${n}`).textContent = isDone ? "Validée" : isLoading ? "Génération du lien ClicPub..." : isReady ? s.desc : `Disponible après l'étape ${n - 1}`;
-      $(`pill-${n}`).innerHTML = isDone ? "" : isLoading ? "Ouverture..." : isReady ? `${icon("open")}<span>Ouvrir</span>` : icon("lock");
+      $(`desc-${n}`).textContent = isDone
+        ? activeDict.doneDesc
+        : isLoading
+          ? activeDict.loadingDesc
+          : isReady
+            ? activeDict[s.keyDesc]
+            : `${activeDict.lockedDescPrefix} ${n - 1}`;
+      $(`pill-${n}`).innerHTML = isDone
+        ? ""
+        : isLoading
+          ? activeDict.loadingBtn
+          : isReady
+            ? `${icon("open")}<span>${activeDict.openBtn}</span>`
+            : icon("lock");
     });
 
     const finalStop = $("stop-final");
@@ -779,11 +989,11 @@
     unlock.disabled = !(complete && !state.opened);
 
     if (state.opened) {
-      unlock.innerHTML = `${icon("check")}<span>Script affiché</span>`;
+      unlock.innerHTML = `${icon("check")}<span>${activeDict.unlockOpened}</span>`;
     } else if (complete) {
-      unlock.innerHTML = `${icon("unlock")}<span>Afficher le script</span>`;
+      unlock.innerHTML = `${icon("unlock")}<span>${activeDict.unlockReady}</span>`;
     } else {
-      unlock.innerHTML = `${icon("lock")}<span>Encore ${TOTAL - count} étape(s)</span>`;
+      unlock.innerHTML = `${icon("lock")}<span>${activeDict.unlockLockedPrefix} ${TOTAL - count} ${activeDict.unlockLockedSuffix}</span>`;
     }
   }
 
@@ -837,12 +1047,12 @@
     history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
 
     if (wasExpired || expiredOnLoad) {
-      notify("info", "Temps écoulé (3 minutes)", "La session a expiré après 3 minutes. Refais les étapes.");
+      notify("info", "3:00", activeDict.sub);
       return;
     }
 
     if (changedId) {
-      notify("info", "Nouvel ID de lien", "Ce n'est pas le même lien : tu dois refaire les étapes.");
+      notify("info", `ID: ${currentLinkId}`, activeDict.sub);
     }
 
     if (!step || !tok || step < 1 || step > TOTAL || state.done[step]) return;
@@ -858,9 +1068,9 @@
       if (!store.get(KEY_START)) {
         store.set(KEY_START, String(Date.now()));
       }
-      notify("success", `Étape ${step} validée`, "Continue jusqu'à la fin avant la fin des 3 minutes.");
+      notify("success", `${activeDict.step1Title.replace(/\d+/, String(step))} · ${activeDict.doneDesc}`, activeDict.sub);
     } else {
-      notify("error", "Validation refusée", "Lien invalide, expiré ou d'un autre ID. Relance l'étape.");
+      notify("error", "ID", activeDict.sub);
     }
   }
 
@@ -890,7 +1100,7 @@
     } catch {
       state.loading = 0;
       render();
-      notify("error", "Erreur ClicPub", "Impossible d'ouvrir le lien. Vérifie ta connexion ou désactive ton adblock.");
+      notify("error", "ClicPub", activeDict.loadingDesc);
     } finally {
       clearTimeout(t);
     }
@@ -901,7 +1111,7 @@
     const code = (typeof MON_SCRIPT === "string" && MON_SCRIPT.trim()) ? MON_SCRIPT.trim() : '-- Aucun script';
     $("code").textContent = code;
     $("code-name").textContent = CONFIG.scriptName;
-    $("code-lines").textContent = `${code.split("\n").length} ligne(s)`;
+    $("code-lines").textContent = `${code.split("\n").length}`;
     state.opened = true;
     if (persist) store.set(KEY_OPENED, "1");
     $("panel").hidden = false;
@@ -913,11 +1123,11 @@
     await navigator.clipboard.writeText($("code").textContent);
     $("copy").classList.add("is-copied");
     $("copy-icon").innerHTML = icon("check");
-    $("copy-label").textContent = "Copié !";
+    $("copy-label").textContent = activeDict.copiedBtn;
     setTimeout(() => {
       $("copy").classList.remove("is-copied");
       $("copy-icon").innerHTML = icon("copy");
-      $("copy-label").textContent = "Copier le script";
+      $("copy-label").textContent = activeDict.copyBtn;
     }, 1800);
   });
 
@@ -928,17 +1138,17 @@
     if (!confirmReset) {
       confirmReset = true;
       $("reset").classList.add("is-confirm");
-      $("reset-label").textContent = "Confirmer ?";
+      $("reset-label").textContent = activeDict.confirmBtn;
       setTimeout(() => {
         confirmReset = false;
         $("reset").classList.remove("is-confirm");
-        $("reset-label").textContent = "Réinitialiser";
+        $("reset-label").textContent = activeDict.resetBtn;
       }, 3500);
       return;
     }
     confirmReset = false;
     $("reset").classList.remove("is-confirm");
-    $("reset-label").textContent = "Réinitialiser";
+    $("reset-label").textContent = activeDict.resetBtn;
     clearInterval(timerHandle);
     clearProgress();
     STEPS.forEach((_, i) => { state.done[i + 1] = false; });
@@ -947,8 +1157,12 @@
     $("panel").hidden = true;
     render();
     startTimer();
-    notify("info", "Réinitialisé", "Tu peux recommencer depuis l'étape 1.");
   });
+
+  populateLanguages();
+  const savedLang = store.get(KEY_LANG);
+  const browserLang = (navigator.language || "fr").split("-")[0];
+  const initialLang = savedLang || (LANGUAGES_150.some(([c]) => c === browserLang) ? browserLang : "fr");
 
   buildTrack();
   handleReturn();
@@ -958,6 +1172,7 @@
     render();
   }
   startTimer();
+  applyLanguage(initialLang);
 })();
 </script>
 </body>
