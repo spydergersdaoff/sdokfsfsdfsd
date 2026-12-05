@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Choisir un lien — Vidéo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #f1f5f9;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 540px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 22px;
+            padding: 28px;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        }
+
+        .top-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #ef4444;
+        }
+
+        h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .desc {
+            font-size: 0.92rem;
+            color: #64748b;
+            line-height: 1.55;
+            margin-bottom: 22px;
+        }
+
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .step-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            background: #f8fafc;
+        }
+
+        .num {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e0f2fe;
+            color: #0284c7;
+            font-weight: 700;
+            font-size: 0.92rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .step-title {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 2px;
+        }
+
+        .step-sub {
+            font-size: 0.82rem;
+            color: #64748b;
+        }
+
+        .yt-btn {
+            width: 100%;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 10px 24px rgba(220, 38, 38, 0.25);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .yt-btn:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+
+        .note {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <div class="card">
+            <div class="top-tag">
+                <span class="dot"></span>
+                <span>VIDÉO REQUISE</span>
+            </div>
+
+            <h1>Va sur la vidéo pour choisir ton lien</h1>
+            <p class="desc">
+                Les liens ne sont pas affichés directement ici. Rends-toi sur la vidéo pour choisir le lien qui correspond à ce que tu veux.
+            </p>
+
+            <div class="steps">
+                <div class="step-box">
+                    <span class="num">1</span>
+                    <div>
+                        <div class="step-title">Ouvre la vidéo</div>
+                        <div class="step-sub">Clique sur le bouton en bas pour accéder à la vidéo.</div>
+                    </div>
+                </div>
+
+                <div class="step-box">
+                    <span class="num">2</span>
+                    <div>
+                        <div class="step-title">Choisis le bon lien</div>
+                        <div class="step-sub">Regarde la description ou les indications de la vidéo pour sélectionner le lien voulu.</div>
+                    </div>
+                </div>
+
+                <div class="step-box">
+                    <span class="num">3</span>
+                    <div>
+                        <div class="step-title">Valide et récupère</div>
+                        <div class="step-sub">Suis l'étape demandée sur le lien choisi pour débloquer l'accès.</div>
+                    </div>
+                </div>
+            </div>
+
+            <a class="yt-btn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+                </svg>
+                <span>ALLER SUR LA VIDÉO</span>
+            </a>
+
+            <div class="note">Remplace <code>https://www.youtube.com</code> par l'URL de ta vidéo.</div>
+        </div>
+    </div>
+</body>
+</html>
