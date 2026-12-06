@@ -292,6 +292,21 @@
   .recheck[disabled] { opacity: .6; cursor: progress; }
   .recheck .icon { width: 17px; height: 17px; }
 
+  .debug {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-family: var(--mono);
+    font-size: .72rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .debug[hidden] { display: none; }
+
   .is-blocked .track {
     opacity: .45;
     filter: grayscale(.5);
@@ -599,6 +614,8 @@
     </div>
   </section>
 
+  <pre class="debug" id="debug" hidden></pre>
+
   <div aria-live="polite">
     <div class="notice" id="notice" hidden>
       <span class="notice-icon" id="notice-icon"></span>
@@ -653,10 +670,11 @@
     requestTimeoutMs: 10000,
 
     // --- Détection anti-adblock ---
-    monitorIntervalMs: 5000,       // surveillance en continu tant que la page est visible
+    monitorIntervalMs: 3000,       // test rapide (éléments appâts) toutes les 3 s tant que la page est visible
+    fullCheckEveryMs: 12000,       // test complet (appâts + réseau) au moins toutes les 12 s
     baitSettleMs: [40, 120, 260],  // le test des appâts est refait à ces délais (cumulés ~420 ms)
     netTimeoutMs: 2500,            // un test réseau sans réponse est "inconclusif", pas "bloqué"
-    netFailThreshold: 2            // nb de requêtes publicitaires bloquées (sur 4) pour conclure
+    netFailThreshold: 2            // nb de requêtes publicitaires bloquées (sur 6) pour conclure
   };
 
   const STEPS = [
@@ -698,12 +716,15 @@
       { tag: "ins", cls: "adsbygoogle", attrs: { "data-ad-client": "ca-pub-0000000000000000", "data-ad-slot": "0000000000" } }
     ];
 
-    // Domaines publicitaires. Même une 404 "résout" : seul un blocage fait échouer le fetch.
+    // Domaines publicitaires de plusieurs régies (Google, Amazon, AppNexus). Même une 404
+    // "résout" : seul un blocage (extension, navigateur ou DNS) fait échouer le fetch.
     const AD_URLS = [
       "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
       "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
       "https://static.doubleclick.net/instream/ad_status.js",
-      "https://www.googleadservices.com/pagead/conversion.js"
+      "https://www.googleadservices.com/pagead/conversion.js",
+      "https://c.amazon-adsystem.com/aax2/apstag.js",
+      "https://ib.adnxs.com/ttj"
     ];
 
     function makeBait(b) {
@@ -726,20 +747,23 @@
              cs.visibility === "collapse" || cs.opacity === "0";
     }
 
+    const baitLabel = (b) => `${b.tag}${b.id ? "#" + b.id : "." + b.cls.split(" ")[0]}`;
+
     async function probeBait() {
       const els = BAITS.map(makeBait);
       els.forEach((el) => document.body.appendChild(el));
-      let blocked = false;
+      let hidden = [];
       try {
         // Les filtres cosmétiques peuvent s'appliquer avec un léger retard : on teste plusieurs fois.
         for (const ms of CONFIG.baitSettleMs) {
           await sleep(ms);
-          if (els.some(isHidden)) { blocked = true; break; }
+          hidden = BAITS.filter((_, i) => isHidden(els[i])).map(baitLabel);
+          if (hidden.length) break;
         }
       } finally {
         els.forEach((el) => el.remove());
       }
-      return blocked;
+      return { blocked: hidden.length > 0, hidden };
     }
 
     async function probeOne(url) {
@@ -763,26 +787,43 @@
     }
 
     async function probeNetwork() {
-      if (navigator.onLine === false) return false;
+      if (navigator.onLine === false) return { blocked: false, control: "hors ligne", results: [] };
       // Requête témoin vers ta propre page : si elle échoue, c'est la connexion qui est en cause,
       // pas un adblocker → on ne conclut rien.
+      let control = "ignorée (page ouverte hors http/https)";
       if (/^https?:$/.test(location.protocol)) {
-        try { await fetch(location.href.split("#")[0], { method: "HEAD", cache: "no-store" }); }
-        catch { return false; }
+        try {
+          await fetch(location.href.split("#")[0], { method: "HEAD", cache: "no-store" });
+          control = "ok";
+        } catch {
+          return { blocked: false, control: "ÉCHEC (test réseau ignoré)", results: [] };
+        }
       }
-      const results = await Promise.all(AD_URLS.map(probeOne));
-      return results.filter((r) => r === "blocked").length >= CONFIG.netFailThreshold;
+      const raw = await Promise.all(AD_URLS.map(probeOne));
+      const results = AD_URLS.map((u, i) => ({ host: new URL(u).host, r: raw[i] }));
+      const failed = raw.filter((r) => r === "blocked").length;
+      return { blocked: failed >= CONFIG.netFailThreshold, control, results };
     }
 
     async function run(full) {
       try {
         const [bait, net] = await Promise.all([
           probeBait(),
-          full ? probeNetwork() : Promise.resolve(false)
+          full ? probeNetwork() : Promise.resolve(null)
         ]);
-        return { blocked: bait || net, bait, net };
-      } catch {
-        return { blocked: false, bait: false, net: false };
+        return {
+          blocked: bait.blocked || !!(net && net.blocked),
+          bait: bait.blocked,
+          net: !!(net && net.blocked),
+          detail: {
+            full,
+            hidden: bait.hidden,
+            control: net ? net.control : "—",
+            results: net ? net.results : []
+          }
+        };
+      } catch (e) {
+        return { blocked: false, bait: false, net: false, detail: { full, hidden: [], control: "—", results: [], error: String(e) } };
       }
     }
 
@@ -911,10 +952,36 @@
     }
   }
 
+  // Mode diagnostic : ouvre la page avec ?debug=1 pour voir ce que chaque signal a détecté.
+  const DEBUG = new URLSearchParams(location.search).has("debug");
+  let lastFullDetail = null;
+
+  function renderDebug(res) {
+    if (!DEBUG) return;
+    const d = res.detail || {};
+    if (d.full) lastFullDetail = d;
+    const net = lastFullDetail;
+    const lines = [
+      `verdict         : ${res.blocked ? "BLOQUÉ" : "propre"}${res.bait ? " (appâts)" : ""}${res.net ? " (réseau)" : ""}`,
+      `dernier test    : ${d.full ? "complet" : "rapide (appâts seulement)"}`,
+      `appâts masqués  : ${d.hidden && d.hidden.length ? d.hidden.join(", ") : "aucun"}`,
+      `requête témoin  : ${net ? net.control : "pas encore de test complet"}`
+    ];
+    if (net && net.results.length) {
+      lines.push(`pubs (seuil ${CONFIG.netFailThreshold} blocages) :`);
+      net.results.forEach((x) => lines.push(`  ${x.host.padEnd(32)} ${x.r === "blocked" ? "BLOQUÉ" : x.r === "ok" ? "passe" : "sans réponse"}`));
+    }
+    if (d.error) lines.push(`erreur          : ${d.error}`);
+    lines.push(`heure           : ${new Date().toLocaleTimeString()}`);
+    $("debug").textContent = lines.join("\n");
+    $("debug").hidden = false;
+  }
+
   async function ensureClean(full = true) {
     // Tant que le mur est affiché, on exige un test complet pour le lever.
     const res = await Detector.check({ full: full || shieldOn });
     setShield(res);
+    renderDebug(res);
     return !res.blocked;
   }
 
@@ -932,10 +999,19 @@
 
   function startMonitor() {
     let running = false;
+    let lastFull = Date.now();
     const tick = async () => {
       if (running || document.hidden || state.loading) return;
       running = true;
-      try { await ensureClean(false); } finally { running = false; }
+      try {
+        // Test rapide (appâts) à chaque passage, test complet (avec le réseau) toutes les 12 s
+        // ou en continu tant que le mur est affiché.
+        const full = shieldOn || Date.now() - lastFull >= CONFIG.fullCheckEveryMs;
+        if (full) lastFull = Date.now();
+        await ensureClean(full);
+      } finally {
+        running = false;
+      }
     };
     setInterval(tick, CONFIG.monitorIntervalMs);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
