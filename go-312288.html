@@ -307,6 +307,61 @@
   }
   .debug[hidden] { display: none; }
 
+  /* ---------- Fenêtre intégrée ClicPub ---------- */
+  .embed {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(8, 12, 22, .66);
+  }
+  .embed[hidden] { display: none; }
+  .embed-box {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 860px);
+    height: min(100%, 780px);
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+  }
+  .embed-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .embed-title { font-weight: 800; font-size: 1rem; }
+  .embed-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .embed-btn {
+    all: unset;
+    box-sizing: border-box;
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .embed-btn:hover { color: var(--ink); border-color: var(--ink-3); }
+  .embed-hint {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    font-size: .8rem;
+    color: var(--ink-2);
+  }
+  .embed-body { flex: 1; min-height: 0; background: #fff; }
+  .embed-frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+
   .is-blocked .track {
     opacity: .45;
     filter: grayscale(.5);
@@ -655,9 +710,37 @@
   </div>
 </main>
 
+<!-- Fenêtre intégrée : l'étape ClicPub se déroule ici, sans quitter la page -->
+<div class="embed" id="embed" role="dialog" aria-modal="true" aria-labelledby="embed-title" hidden>
+  <div class="embed-box">
+    <div class="embed-head">
+      <span class="embed-title" id="embed-title">Étape ClicPub</span>
+      <span class="embed-actions">
+        <button type="button" class="embed-btn" id="embed-full">Ouvrir en pleine page</button>
+        <button type="button" class="embed-btn" id="embed-close">Annuler</button>
+      </span>
+    </div>
+    <p class="embed-hint">Termine l'étape dans la fenêtre ci-dessous : tu reviens ici automatiquement. Rien ne s'affiche ? Clique sur « Ouvrir en pleine page ».</p>
+    <div class="embed-body" id="embed-body"></div>
+  </div>
+</div>
+
 <script>
 (() => {
   "use strict";
+
+  // Quand ClicPub nous redirige vers cette page À L'INTÉRIEUR de la fenêtre intégrée, on n'affiche
+  // rien : on transmet juste le résultat à la page parente, qui valide l'étape.
+  if (window.top !== window.self) {
+    try {
+      const p = new URLSearchParams(location.search);
+      if (p.get("step") && p.get("tok")) {
+        window.parent.postMessage({ type: "cp-return", step: p.get("step"), tok: p.get("tok") }, location.origin);
+      }
+    } catch {}
+    document.body.style.display = "none";
+    return;
+  }
 
   const CONFIG = {
     // Attention : cette clé est visible par n'importe qui dans le code source de la page.
@@ -937,6 +1020,12 @@
     $("card").classList.toggle("is-blocked", shieldOn);
     $("track").inert = shieldOn;
 
+    // Bloqueur (ré)activé pendant l'étape : on ferme la fenêtre ClicPub et on annule l'étape en cours.
+    if (shieldOn && embed.frame) {
+      closeEmbed({ cancel: true });
+      notify("error", "Étape interrompue", "Un bloqueur de publicités a été détecté pendant l'étape. Désactive-le, puis relance l'étape.");
+    }
+
     if (shieldOn) {
       const why = [];
       if (res.bait) why.push("éléments publicitaires masqués");
@@ -1001,7 +1090,8 @@
     let running = false;
     let lastFull = Date.now();
     const tick = async () => {
-      if (running || document.hidden || state.loading) return;
+      // On surveille aussi pendant que la fenêtre ClicPub est ouverte.
+      if (running || document.hidden) return;
       running = true;
       try {
         // Test rapide (appâts) à chaque passage, test complet (avec le réseau) toutes les 12 s
@@ -1106,8 +1196,9 @@
 
       stop.dataset.state = isDone ? "done" : isLoading ? "loading" : isReady ? "ready" : "locked";
       $(`node-${n}`).innerHTML = isDone ? icon("check") : isLoading ? icon("spinner", "spin") : String(n);
-      $(`desc-${n}`).textContent = isDone ? "Validée" : isLoading ? "Vérification puis génération du lien ClicPub..." : isReady ? s.desc : `Disponible après l'étape ${n - 1}`;
-      $(`pill-${n}`).innerHTML = isDone ? "" : isLoading ? "Ouverture..." : isReady ? `${icon("open")}<span>Ouvrir</span>` : icon("lock");
+      const inEmbed = isLoading && !!embed.frame;
+      $(`desc-${n}`).textContent = isDone ? "Validée" : inEmbed ? "En cours dans la fenêtre ClicPub..." : isLoading ? "Vérification puis génération du lien ClicPub..." : isReady ? s.desc : `Disponible après l'étape ${n - 1}`;
+      $(`pill-${n}`).innerHTML = isDone ? "" : inEmbed ? "En cours..." : isLoading ? "Ouverture..." : isReady ? `${icon("open")}<span>Ouvrir</span>` : icon("lock");
     });
 
     const finalStop = $("stop-final");
@@ -1246,6 +1337,73 @@
     }
   }
 
+  /* ---------- Fenêtre intégrée ClicPub (on reste sur la page) ---------- */
+  const embed = { frame: null, step: 0, url: "" };
+
+  function openEmbed(n, url) {
+    closeEmbed();
+    const f = document.createElement("iframe");
+    f.className = "embed-frame";
+    f.title = `Étape ${n} — ClicPub`;
+    // Pas de "allow-top-navigation" : ClicPub ne peut pas faire quitter la page.
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
+    f.src = url;
+    $("embed-body").appendChild(f);
+    embed.frame = f;
+    embed.step = n;
+    embed.url = url;
+    $("embed-title").textContent = `Étape ${n} — ClicPub`;
+    $("embed").hidden = false;
+    document.body.style.overflow = "hidden";
+    render();
+  }
+
+  function closeEmbed({ cancel = false } = {}) {
+    const n = embed.step;
+    if (embed.frame) {
+      embed.frame.src = "about:blank";
+      embed.frame.remove();
+      embed.frame = null;
+    }
+    embed.step = 0;
+    $("embed").hidden = true;
+    document.body.style.overflow = "";
+    if (cancel && n) {
+      store.del(KEY_TOK(n));   // l'étape est à refaire : le jeton en cours n'est plus valable
+      state.loading = 0;
+      render();
+    }
+  }
+
+  function cancelEmbed() {
+    if (!embed.frame) return;
+    closeEmbed({ cancel: true });
+    notify("info", "Étape annulée", "Relance l'étape quand tu veux.");
+  }
+
+  $("embed-close").addEventListener("click", cancelEmbed);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cancelEmbed(); });
+  // Repli : si ClicPub refuse d'être intégré, on ouvre le lien en pleine page (l'ancien fonctionnement).
+  $("embed-full").addEventListener("click", () => { if (embed.url) location.href = embed.url; });
+
+  // Fin de l'étape : ClicPub redirige vers cette page dans la fenêtre intégrée, qui nous écrit ici.
+  window.addEventListener("message", async (e) => {
+    if (e.origin !== location.origin || !embed.frame || e.source !== embed.frame.contentWindow) return;
+    const m = e.data;
+    if (!m || m.type !== "cp-return") return;
+    const step = Number(m.step);
+    const tok = String(m.tok || "");
+    if (!step || !tok || step !== embed.step) return;
+
+    state.loading = 0;
+    closeEmbed();
+    pendingReturn = { step, tok };
+    await ensureClean(true);   // contrôle frais de l'adblocker au moment du retour
+    await processReturn();     // si un bloqueur est actif, l'étape reste en attente (voir onShieldCleared)
+    render();
+    startTimer();
+  });
+
   async function startStep(n) {
     if (state.done[n] || state.loading || n !== firstPending() || shieldOn) return;
 
@@ -1276,7 +1434,7 @@
       const res = await fetch(apiUrl, { signal: ctrl.signal });
       const shortUrl = (await res.text()).trim();
       if (!res.ok || !/^https?:\/\//i.test(shortUrl)) throw new Error("BAD_URL");
-      location.href = shortUrl;
+      openEmbed(n, shortUrl);   // l'étape se déroule dans une fenêtre intégrée, on reste sur la page
     } catch {
       state.loading = 0;
       store.del(KEY_TOK(n));
